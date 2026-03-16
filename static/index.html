@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Validator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container { max-width: 950px; margin: 0 auto; }
+
+    h1 {
+      font-size: 2rem;
+      color: #7c6af7;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 36px;
+      font-size: 0.9rem;
+    }
+
+    .upload-box {
+      border: 2px dashed #2a2d3a;
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      background: #1a1d27;
+      margin-bottom: 20px;
+      transition: border-color 0.2s;
+    }
+
+    .upload-box:hover { border-color: #7c6af7; }
+    .upload-box input[type="file"] { display: none; }
+
+    .upload-label {
+      cursor: pointer;
+      display: inline-block;
+      padding: 11px 26px;
+      background: #7c6af7;
+      color: white;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .upload-label:hover { background: #6a58e0; }
+
+    .file-name {
+      color: #555;
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+
+    .file-name.selected { color: #7c6af7; }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: background 0.2s;
+    }
+
+    .btn-primary { background: #7c6af7; color: white; }
+    .btn-primary:hover { background: #6a58e0; }
+    .btn-primary:disabled { background: #2a2d3a; color: #555; cursor: not-allowed; }
+
+    .btn-success { background: #1a3a2a; color: #4ade80; }
+    .btn-success:hover { background: #1f4a34; }
+
+    .btn-danger { background: #3a1a1a; color: #f87171; }
+    .btn-danger:hover { background: #4a2020; }
+
+    .downloads {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #1a1d27;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .card .number {
+      font-size: 1.9rem;
+      font-weight: bold;
+      color: #7c6af7;
+    }
+
+    .card .label {
+      font-size: 0.75rem;
+      color: #555;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1a1d27;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th {
+      background: #22253a;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 0.78rem;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    td {
+      padding: 11px 16px;
+      border-top: 1px solid #22253a;
+      font-size: 0.88rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .pass { background: #1a3a2a; color: #4ade80; }
+    .fail { background: #3a1a1a; color: #f87171; }
+
+    .hidden { display: none; }
+
+    .loading {
+      text-align: center;
+      padding: 30px;
+      color: #555;
+    }
+
+    .error-box {
+      background: #3a1a1a;
+      color: #f87171;
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Data Validator</h1>
+  <p class="subtitle">Upload a CSV or JSON file — validate every row and download results</p>
+
+  <!-- Upload -->
+  <div class="upload-box">
+    <input type="file" id="fileInput" accept=".csv,.json">
+    <label for="fileInput" class="upload-label">Choose File</label>
+    <p class="file-name" id="fileName">No file chosen — accepts .csv or .json</p>
+  </div>
+
+  <button class="btn btn-primary" id="validateBtn" disabled>
+    Validate File
+  </button>
+
+  <!-- Error -->
+  <div id="errorBox" class="error-box hidden"></div>
+
+  <!-- Loading -->
+  <div id="loading" class="loading hidden">Validating rows...</div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+
+    <!-- Summary -->
+    <p class="section-title">Summary</p>
+    <div class="summary" id="summary"></div>
+
+    <!-- Downloads -->
+    <p class="section-title">Download Results</p>
+    <div class="downloads">
+      <button class="btn btn-success" id="downloadValid">
+        Download valid.csv
+      </button>
+      <button class="btn btn-danger" id="downloadInvalid">
+        Download invalid.csv
+      </button>
+    </div>
+
+    <!-- Table -->
+    <p class="section-title">Row Details</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Row</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+
+  </div>
+</div>
+
+<script>
+  const fileInput    = document.getElementById('fileInput');
+  const fileName     = document.getElementById('fileName');
+  const validateBtn  = document.getElementById('validateBtn');
+  const errorBox     = document.getElementById('errorBox');
+  const loading      = document.getElementById('loading');
+  const results      = document.getElementById('results');
+  const summary      = document.getElementById('summary');
+  const tableBody    = document.getElementById('tableBody');
+  const dlValid      = document.getElementById('downloadValid');
+  const dlInvalid    = document.getElementById('downloadInvalid');
+
+  let currentFile    = null;
+  let currentType    = 'csv';
+
+  // File selected
+  fileInput.addEventListener('change', () => {
+    currentFile = fileInput.files[0];
+    if (currentFile) {
+      fileName.textContent = currentFile.name;
+      fileName.classList.add('selected');
+      currentType = currentFile.name.endsWith('.json') ? 'json' : 'csv';
+      validateBtn.disabled = false;
+      results.classList.add('hidden');
+    }
+  });
+
+  // Validate
+  validateBtn.addEventListener('click', async () => {
+    if (!currentFile) return;
+    showLoading(true);
+    hideError();
+
+    try {
+      const bytes = await currentFile.arrayBuffer();
+      const res   = await fetch(`http://localhost:8080/validate/${currentType}`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body:    bytes
+      });
+
+      if (!res.ok) throw new Error('Server returned an error');
+      const data = await res.json();
+      showResults(data);
+
+    } catch (err) {
+      showError('Could not connect to server. Make sure cabal run is running in PowerShell.');
+    } finally {
+      showLoading(false);
+    }
+  });
+
+  // Download valid
+  dlValid.addEventListener('click', async () => {
+    await downloadFile('valid', 'valid.csv');
+  });
+
+  // Download invalid
+  dlInvalid.addEventListener('click', async () => {
+    await downloadFile('invalid', 'invalid.csv');
+  });
+
+  async function downloadFile(type, filename) {
+    if (!currentFile) return;
+    try {
+      const bytes = await currentFile.arrayBuffer();
+      const res   = await fetch(`http://localhost:8080/download/${type}`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body:    bytes
+      });
+
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+
+    } catch (err) {
+      showError('Download failed. Make sure the server is running.');
+    }
+  }
+
+  function showResults(data) {
+    // Summary cards
+    summary.innerHTML = `
+      <div class="card">
+        <div class="number">${data.totalRows}</div>
+        <div class="label">Total</div>
+      </div>
+      <div class="card">
+        <div class="number" style="color:#4ade80">${data.validRows}</div>
+        <div class="label">Valid</div>
+      </div>
+      <div class="card">
+        <div class="number" style="color:#f87171">${data.invalidRows}</div>
+        <div class="label">Invalid</div>
+      </div>
+      <div class="card">
+        <div class="number">${data.passRate}%</div>
+        <div class="label">Pass Rate</div>
+      </div>
+    `;
+
+    // Table rows
+    tableBody.innerHTML = data.rowDetails.map(row => `
+      <tr>
+        <td>${row.rowNum}</td>
+        <td><span class="badge ${row.status}">${row.status.toUpperCase()}</span></td>
+        <td>${row.message}</td>
+      </tr>
+    `).join('');
+
+    results.classList.remove('hidden');
+  }
+
+  function showLoading(on) {
+    loading.classList.toggle('hidden', !on);
+    validateBtn.disabled = on;
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove('hidden');
+  }
+
+  function hideError() {
+    errorBox.classList.add('hidden');
+  }
+</script>
+</body>
+</html>

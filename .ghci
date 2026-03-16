@@ -1,0 +1,5 @@
+:set -XOverloadedStrings
+:load src/Rules.hs src/Validator.hs
+import Validator
+import Rules
+

@@ -1,0 +1,9 @@
+name,email,age
+Alice,alice@example.com,25
+bob,bob@example.com,30
+,,
+Charlie,notanemail,15
+Dave,dave@example.com,200
+Eve,eve@example.com,28
+,missing@example.com,25
+Frank,frank@example.com,-5
